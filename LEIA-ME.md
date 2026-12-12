@@ -20,6 +20,8 @@ Sistema de gestão para produtora de vídeo (publicidade, eventos e casamentos),
 - **Importar do Trello**: no Trello, abra o quadro e vá em Menu (⋯) → Imprimir, exportar e compartilhar → **Exportar como JSON**. No MEGA Gestão, use **Importar do Trello** em Projetos ou em Configurações. Escolha como o quadro era usado: **um projeto em que cada cartão é uma tarefa**, ou **um funil em que cada cartão é um projeto**. Depois escolha em que status ou etapa entra cada coluna e quem é cada pessoa do Trello aqui. Vêm junto descrição, prazos, responsáveis, etiquetas, checklists, anexos (como links) e comentários. Importar o mesmo quadro de novo não duplica nada.
 - **Tarefas**: status do fluxo de vídeo (A fazer, Em produção, Revisão interna, Aprovação do cliente, Ajustes, Concluído), link do arquivo ou da revisão, contador de rodadas de revisão do cliente, checklist, comentários e cronômetro.
 
+- **Começar do zero** (só administradores, em Configurações): apaga de uma vez todos os projetos e tarefas, e opcionalmente documentos e metas, depois de digitar APAGAR. Usuários, tipos de projeto, tags, equipamentos, freelancers, reuniões, financeiro e mensagens continuam.
+
 ## Perfis
 
 | Perfil | O que faz |
