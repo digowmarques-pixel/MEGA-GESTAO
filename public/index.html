@@ -2156,30 +2156,33 @@ function settingsPage(){
     <textarea id="io" class="io" placeholder="Clique em “Gerar backup” para ver os dados aqui, ou cole um backup para importar." aria-label="Backup em JSON"></textarea>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn primary" data-a="importData">Importar backup colado</button><label class="btn">Importar de arquivo <input type="file" id="iofile" accept=".json,application/json" data-c="importFile" hidden></label>${MODE==='local'?'<span style="flex:1"></span><button class="btn" data-a="resetDemo">Restaurar dados de exemplo</button>':''}</div>
   </section>
-  ${isAdm()?`<section class="panel set-sec"><h2>Começar do zero</h2><p>Apaga de uma vez os projetos e as tarefas (inclusive os importados do Trello). Usuários, tipos de projeto, equipamentos, freelancers, reuniões e financeiro continuam. Gere um backup antes, se quiser guardar uma cópia.</p><button class="btn danger" data-a="wipeOpen">${ic('trash')} Apagar projetos e tarefas…</button></section>`:''}</div>`;
+  ${isAdm()?`<section class="panel set-sec"><h2>Começar do zero</h2><p>Apaga de uma vez os projetos e as tarefas (inclusive os importados do Trello) e, se você marcar, também financeiro, reuniões, equipamentos, freelancers, tags, documentos e metas. Usuários, tipos de projeto e mensagens continuam. Gere um backup antes, se quiser guardar uma cópia.</p><button class="btn danger" data-a="wipeOpen">${ic('trash')} Apagar dados…</button></section>`:''}</div>`;
 }
-/* começar do zero: apaga projetos e tarefas (e, se marcado, documentos e metas) */
+/* começar do zero: apaga projetos e tarefas e, se marcado, as outras áreas. Usuários, tipos de projeto e mensagens ficam. */
+const WIPE_OPTS=()=>[['docs','Documentos',S.docs.length],['goals','Metas',S.goals.length],['fin','Financeiro: contas, categorias, lançamentos e planejamento',S.ftx.length+' lançamentos'],['meetings','Reuniões e pendências',S.meetings.length],['equip','Equipamentos',S.equip.length],['freelas','Freelancers',S.freelas.length],['tags','Tags',S.tags.length],['autos','Automações',S.autos.length],['notifs','Caixa de entrada (notificações)',S.notifs.length]];
 function wipeModal(){
   const nL=S.lists.length,nT=S.tasks.length;
   openModal(`<form class="md" data-form="wipe" aria-label="Começar do zero"><h2>Começar do zero</h2>
-    <p>Isto apaga <b>${nL} projeto${nL===1?'':'s'}</b> e <b>${nT} tarefa${nT===1?'':'s'}</b> para todos os usuários. Não dá para desfazer.</p>
+    <p>Apaga <b>${nL} projeto${nL===1?'':'s'}</b> e <b>${nT} tarefa${nT===1?'':'s'}</b> e o que mais você marcar, para todos os usuários. Não dá para desfazer.</p>
     <label class="tog" style="color:var(--fg)"><input type="checkbox" checked disabled> Projetos e tarefas</label>
-    <label class="tog" style="color:var(--fg)"><input type="checkbox" id="wp-docs"> Também apagar os documentos (${S.docs.length})</label>
-    <label class="tog" style="color:var(--fg)"><input type="checkbox" id="wp-goals"> Também apagar as metas (${S.goals.length})</label>
-    <p class="muted" style="font-size:12.5px;margin:0">Continuam: usuários e senhas, tipos de projeto, tags, equipamentos, freelancers, reuniões, financeiro e mensagens.</p>
+    ${WIPE_OPTS().map(([k,n,c])=>`<label class="tog" style="color:var(--fg)"><input type="checkbox" name="wp" value="${k}"> ${n} <span class="muted">(${c})</span></label>`).join('')}
+    <button type="button" class="btn ghost sm" style="align-self:flex-start" data-a="wipeAll">Marcar tudo</button>
+    <p class="muted" style="font-size:12.5px;margin:0">Sempre continuam: usuários e senhas, tipos de projeto e mensagens do chat. Se apagar o financeiro, ele recomeça com as categorias padrão e uma conta “Conta PJ” com saldo zero.</p>
     <div class="f"><label for="wp-ok">Para confirmar, digite APAGAR</label><input id="wp-ok" autocomplete="off" placeholder="APAGAR"></div>
     <p class="err" role="alert"></p>
-    <div class="foot"><button type="button" class="btn" data-a="closeModal">Cancelar</button><button class="btn danger" type="submit">${ic('trash')} Apagar tudo</button></div></form>`);
+    <div class="foot"><button type="button" class="btn" data-a="closeModal">Cancelar</button><button class="btn danger" type="submit">${ic('trash')} Apagar</button></div></form>`);
 }
-function wipeData(docs,goals){
+function wipeData(o){
   const lids=new Set(S.lists.map(l=>l.id)),tids=new Set(S.tasks.map(t=>t.id));
   S.lists=[];S.tasks=[];
-  S.notifs=S.notifs.filter(n=>!n.taskId||!tids.has(n.taskId));
-  S.meetings.forEach(m=>{if(lids.has(m.listId))m.listId=''});
-  S.ftx.forEach(t=>{if(lids.has(t.listId))t.listId=''});
-  if(docs)S.docs=[];if(goals)S.goals=[];
+  S.notifs=o.notifs?[]:S.notifs.filter(n=>!n.taskId||!tids.has(n.taskId));
+  if(o.meetings)S.meetings=[];else S.meetings.forEach(m=>{if(lids.has(m.listId))m.listId=''});
+  if(o.fin){S.ftx=[];S.facc=[];S.fcat=[]}else S.ftx.forEach(t=>{if(lids.has(t.listId))t.listId=''});
+  ['docs','goals','equip','freelas','autos'].forEach(k=>{if(o[k])S[k]=[]});
+  if(o.tags){S.tags=[]}
   if(S.timer&&tids.has(S.timer.taskId)){S.timer=null;try{localStorage.removeItem('mega-timer-'+S.me)}catch(e){}}
-  U.task=null;U.loc={t:'all'};U.page='jobs';
+  U.task=null;U.loc={t:'all'};U.page='home';U.finTab='resumo';
+  if(o.fin)ensureFin();
 }
 
 /* ============ detalhe da tarefa ============ */
@@ -2942,6 +2945,7 @@ const A={
   closeTask:()=>{U.task=null;render()},
   newTask:el=>newTaskModal(el.dataset.due),
   wipeOpen:()=>wipeModal(),
+  wipeAll:el=>{const f=el.closest('form'),all=[...f.querySelectorAll('input[name=wp]')],on=all.some(c=>!c.checked);all.forEach(c=>c.checked=on);el.textContent=on?'Desmarcar tudo':'Marcar tudo'},
   newList:el=>{if(ensureSpaces())render();jobModal(null,el.dataset.id)},
   job:el=>jobModal(listById(el.dataset.id)),
   install:async()=>{if(!INSTALL)return;INSTALL.prompt();try{await INSTALL.userChoice}catch(e){}INSTALL=null;render()},
@@ -3233,7 +3237,8 @@ const F={
     await loadUsers();await sync(true)},
   mkTask:f=>{const v=id=>f.querySelector('#'+id).value;const t=createTask({title:v('nt-title').trim(),listId:v('nt-list'),priority:v('nt-pri'),assignees:v('nt-as')?[v('nt-as')]:[],due:v('nt-due'),desc:v('nt-desc')});closeModal();if(t){U.task=t.id;toast('Tarefa criada')}render()},
   wipe:f=>{const err=f.querySelector('.err');if(f.querySelector('#wp-ok').value.trim().toUpperCase()!=='APAGAR'){err.textContent='Digite APAGAR para confirmar.';return}
-    const n=S.lists.length;wipeData(f.querySelector('#wp-docs').checked,f.querySelector('#wp-goals').checked);closeModal();render();toast(n?`${n} projeto${n===1?'':'s'} apagado${n===1?'':'s'}. Pode começar do zero.`:'Pronto. Pode começar do zero.')},
+    const o={};f.querySelectorAll('input[name=wp]:checked').forEach(c=>o[c.value]=true);
+    wipeData(o);closeModal();render();toast('Pronto. Os dados escolhidos foram apagados e você pode começar do zero.')},
   trimp:f=>{trReadOpt(f);trImport()},
   job:f=>{const v=id=>f.querySelector('#'+id)?.value??'',err=f.querySelector('.err'),id=f.dataset.id;
     const name=v('jb-name').trim();if(!name){err.textContent='Dê um nome ao projeto.';return}

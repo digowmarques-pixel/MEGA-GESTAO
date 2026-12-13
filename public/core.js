@@ -200,6 +200,8 @@
     for (const c of ['facc', 'fcat', 'ftx']) for (const id of arr(del[c])) { if (!find(c, id)) continue; if (!isAdmin(u)) { denied.add(NO_FIN); continue; } drop(c, id); }
     for (const id of arr(del.meetings)) { if (!find('meetings', id)) continue; if (!isAdmin(u)) { denied.add('Apenas administradores acessam as reuniões.'); continue; } drop('meetings', id); }
     for (const id of arr(del.goals)) { if (!find('goals', id)) continue; if (!can(u, 'gerenciar_metas') || (!isAdmin(u) && isFinGoal(find('goals', id)))) { denied.add('Você não tem permissão para alterar metas.'); continue; } drop('goals', id); }
+    // cada pessoa só apaga as próprias notificações
+    for (const id of arr(del.notifs)) { const old = find('notifs', id); if (old && old.to === u.id) drop('notifs', id); }
     for (const id of arr(del.autos)) { if (!find('autos', id)) continue; if (!can(u, 'gerenciar_automacoes')) { denied.add('Você não tem permissão para alterar automações.'); continue; } drop('autos', id); }
     for (const id of arr(del.tags)) {
       if (!find('tags', id)) continue;
